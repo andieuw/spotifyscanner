@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3B1F3A">
+<meta name="description" content="">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Scan</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<style>
+  :root { --plum:#3B1F3A; --plum2:#5A3158; --blush:#F6E3E0; --rose:#E8A6A0; --ink:#F6E3E0; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; }
+  body { background:var(--plum); color:var(--ink); font-family:Inter,system-ui,sans-serif;
+         display:flex; flex-direction:column; align-items:center;
+         padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px); }
+  header { display:flex; align-items:center; gap:8px; margin-bottom:24px; }
+  h1 { font-family:'DM Serif Display',serif; font-style:italic; font-weight:400; font-size:40px; margin:0; }
+  .welcome { font-family:'DM Serif Display',serif; font-size:30px; margin:0 0 8px; }
+  main { width:100%; max-width:420px; display:flex; flex-direction:column; gap:16px; align-items:stretch; flex:1; }
+  .card { background:var(--plum2); border-radius:20px; padding:20px; }
+  p { margin:0; line-height:1.5; }
+  .muted { color:#D9C2C6; font-size:14px; }
+  button, select, input { font:inherit; }
+  .btn { appearance:none; border:0; border-radius:16px; padding:18px 20px; font-size:18px; font-weight:600;
+         background:var(--blush); color:var(--plum); width:100%; min-height:56px; cursor:pointer; }
+  .btn.secondary { background:transparent; color:var(--blush); border:2px solid var(--rose); }
+  .btn:disabled { opacity:.5; }
+  .row { display:flex; gap:12px; }
+  .row .btn { flex:1; }
+  label { font-size:14px; display:block; margin-bottom:6px; color:#E6D3D6; }
+  select, input[type=text] { width:100%; padding:14px; border-radius:12px; border:0; background:var(--blush); color:var(--plum); font-size:16px; }
+  #video-wrap { position:relative; border-radius:20px; overflow:hidden; background:#000; aspect-ratio:1/1; }
+  video { width:100%; height:100%; object-fit:cover; display:block; }
+  .frame { position:absolute; inset:18%; border:3px solid var(--rose); border-radius:18px; }
+  .playing { text-align:center; padding:28px 20px; }
+  .bars { display:flex; justify-content:center; align-items:flex-end; gap:6px; height:60px; margin:10px 0 18px; }
+  .bars span { width:10px; background:var(--rose); border-radius:5px; animation:b 1s ease-in-out infinite; }
+  .bars span:nth-child(2){animation-delay:.15s}.bars span:nth-child(3){animation-delay:.3s}
+  .bars span:nth-child(4){animation-delay:.45s}.bars span:nth-child(5){animation-delay:.6s}
+  .paused .bars span { animation-play-state:paused; }
+  @keyframes b { 0%,100%{height:12px} 50%{height:60px} }
+  .big { font-family:'DM Serif Display',serif; font-size:30px; }
+  #msg { min-height:22px; text-align:center; }
+  .err { color:#FFC9C4; }
+  .hidden { display:none !important; }
+  footer { margin-top:16px; }
+  a { color:var(--rose); }
+</style>
+</head>
+<body>
+<header>
+  <svg id="mark-neutral" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+    <circle cx="22" cy="22" r="19" fill="none" stroke="#E8A6A0" stroke-width="2"/>
+    <circle cx="22" cy="22" r="11" fill="none" stroke="#E8A6A0" stroke-width="2" opacity=".55"/>
+    <circle cx="22" cy="22" r="3.5" fill="#F6E3E0"/>
+  </svg>
+  <div id="mark-party" class="hidden" style="display:flex;align-items:center;gap:8px">
+  <h1>Party</h1>
+  <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 21V13.6" stroke="#8FBF97" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M12 19.2c-.9-2-2.8-3-4.8-3 .4 2.1 2.4 3.3 4.8 3z" fill="#8FBF97"/>
+    <path d="M12 3c-1.4 1.5-2.2 3-2.4 4.5L7 5.6c-.6 3 .1 5.8 2 7.2.9.6 1.9.9 3 .9s2.1-.3 3-.9c1.9-1.4 2.6-4.2 2-7.2l-2.6 1.9C14.2 6 13.4 4.5 12 3z" fill="#E8A6A0"/>
+  </svg>
+  </div>
+</header>
+
+<main>
+  <!-- Setup: Client-ID -->
+  <section id="v-setup" class="card hidden">
+    <p class="welcome">Einrichtung</p>
+    <p class="muted" style="margin-bottom:16px">Einmalig die Client-ID eintragen.</p>
+    <label for="cid">Client-ID</label>
+    <input id="cid" type="text" autocomplete="off" spellcheck="false">
+    <div style="height:12px"></div>
+    <button class="btn" id="b-savecid">Speichern</button>
+  </section>
+
+  <!-- Login -->
+  <section id="v-login" class="card hidden">
+    <p class="welcome">Willkommen</p>
+    <p class="muted" style="margin-bottom:20px">Bitte melde dich an, um fortzufahren.</p>
+    <button class="btn" id="b-login">Mit Spotify anmelden</button>
+  </section>
+
+  <!-- Kein Zugang -->
+  <section id="v-denied" class="card hidden">
+    <p class="big" style="margin-bottom:10px">Kein Zugang</p>
+    <p id="denied-why" style="margin-bottom:16px"></p>
+    <button class="btn secondary" id="b-other">Mit anderem Konto anmelden</button>
+  </section>
+
+  <!-- Bereit -->
+  <section id="v-ready" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+    <div class="card">
+      <label for="dev">Abspielen auf</label>
+      <div class="row" style="align-items:center">
+        <select id="dev"></select>
+        <button class="btn secondary" id="b-refresh" style="flex:0 0 auto;width:auto;padding:14px 16px;min-height:0" aria-label="Geräte neu laden">↻</button>
+      </div>
+      <p class="muted" style="margin-top:10px">Kein Gerät da? Öffne kurz die Spotify-App, spiel irgendwas an, pausiere und komm zurück.</p>
+    </div>
+    <button class="btn" id="b-scan">Karte scannen</button>
+  </section>
+
+  <!-- Scanner -->
+  <section id="v-scan" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+    <div id="video-wrap"><video id="video" playsinline muted autoplay></video><div class="frame"></div></div>
+    <p class="muted" style="text-align:center">QR-Code in den Rahmen halten</p>
+    <button class="btn secondary" id="b-cancel">Abbrechen</button>
+  </section>
+
+  <!-- Spielt -->
+  <section id="v-play" class="card playing hidden">
+    <div class="big">Hör genau hin …</div>
+    <div class="bars"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="row">
+      <button class="btn secondary" id="b-toggle">Pause</button>
+      <button class="btn secondary" id="b-restart">Von vorn</button>
+    </div>
+    <div style="height:12px"></div>
+    <button class="btn" id="b-next">Nächste Karte</button>
+  </section>
+
+  <p id="msg" aria-live="polite"></p>
+</main>
+
+<footer><button class="btn secondary" id="b-logout" style="font-size:14px;padding:10px 14px;min-height:0;width:auto">Abmelden</button></footer>
+
+<canvas id="cv" class="hidden"></canvas>
+
+<script>
+// ===== Einstellungen =====
+// Trag hier deine Client-ID ein ODER gib sie beim ersten Start in der App ein.
+const CLIENT_ID_DEFAULT = '';
+const SCOPES = 'user-modify-playback-state user-read-playback-state user-read-private';
+const REDIRECT_URI = location.origin + location.pathname;
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  del: (k) => { try { localStorage.removeItem(k); } catch (e) {} },
+};
+const clientId = () => CLIENT_ID_DEFAULT || store.get('cid') || '';
+
+function show(view) {
+  for (const v of ['v-setup', 'v-login', 'v-denied', 'v-ready', 'v-scan', 'v-play']) $(v).classList.toggle('hidden', v !== view);
+  $('b-logout').classList.toggle('hidden', !(view === 'v-ready' || view === 'v-play'));
+  const unlocked = view === 'v-ready' || view === 'v-scan' || view === 'v-play';
+  $('mark-neutral').classList.toggle('hidden', unlocked);
+  $('mark-party').classList.toggle('hidden', !unlocked);
+  document.title = unlocked ? 'Party' : 'Scan';
+}
+function msg(t, isErr) { $('msg').textContent = t || ''; $('msg').className = isErr ? 'err' : 'muted'; }
+
+// ===== Login (PKCE, ohne Server) =====
+function b64url(buf) {
+  return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function login() {
+  const arr = new Uint8Array(48); crypto.getRandomValues(arr);
+  const verifier = b64url(arr);
+  store.set('pkce', verifier);
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  const p = new URLSearchParams({ response_type: 'code', client_id: clientId(), scope: SCOPES,
+    code_challenge_method: 'S256', code_challenge: challenge, redirect_uri: REDIRECT_URI, show_dialog: 'true' });
+  location.href = 'https://accounts.spotify.com/authorize?' + p;
+}
+async function tokenRequest(params) {
+  const r = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: clientId(), ...params }) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error_description || j.error || 'Anmeldung fehlgeschlagen');
+  store.set('at', j.access_token);
+  store.set('exp', String(Date.now() + (j.expires_in - 60) * 1000));
+  if (j.refresh_token) store.set('rt', j.refresh_token);
+}
+async function handleRedirect() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('error')) { msg('Anmeldung abgebrochen: ' + q.get('error'), true); }
+  if (q.get('code')) {
+    await tokenRequest({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: REDIRECT_URI, code_verifier: store.get('pkce') || '' });
+    store.del('pkce');
+  }
+  if (q.get('code') || q.get('error')) history.replaceState(null, '', REDIRECT_URI);
+}
+async function token() {
+  if (store.get('at') && Date.now() < Number(store.get('exp') || 0)) return store.get('at');
+  if (!store.get('rt')) throw new Error('login');
+  await tokenRequest({ grant_type: 'refresh_token', refresh_token: store.get('rt') });
+  return store.get('at');
+}
+async function api(method, path, body) {
+  const r = await fetch('https://api.spotify.com/v1' + path, {
+    method, headers: { Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 204 || r.status === 202) return null;
+  const j = await r.json().catch(() => null);
+  if (!r.ok) {
+    const reason = j && j.error && (j.error.reason || j.error.message);
+    const e = new Error(reason || ('Fehler ' + r.status)); e.status = r.status; e.reason = j && j.error && j.error.reason; throw e;
+  }
+  return j;
+}
+
+// ===== Zugangsprüfung: nur freigeschaltete Premium-Konten kommen weiter =====
+function clearLogin() { ['at', 'rt', 'exp', 'dev'].forEach(store.del); }
+function deny(why) { clearLogin(); $('denied-why').textContent = why; show('v-denied'); msg(''); }
+async function checkAccess() {
+  let me;
+  try { me = await api('GET', '/me'); }
+  catch (e) {
+    if (e.message === 'login' || e.status === 401) { clearLogin(); show('v-login'); return false; }
+    if (e.status === 403) { deny('Dieses Spotify-Konto ist für die App nicht freigeschaltet.'); return false; }
+    msg(e.message || 'Spotify nicht erreichbar', true); return false;
+  }
+  if (me && me.product && me.product !== 'premium') { deny('Für die App braucht das Spotify-Konto Premium.'); return false; }
+  return true;
+}
+
+// ===== Geräte =====
+async function loadDevices() {
+  const sel = $('dev');
+  try {
+    const j = await api('GET', '/me/player/devices');
+    const devs = (j && j.devices) || [];
+    sel.innerHTML = '';
+    if (!devs.length) { sel.innerHTML = '<option value="">Kein Gerät gefunden</option>'; return; }
+    const saved = store.get('dev');
+    devs.forEach((d) => {
+      const o = document.createElement('option');
+      o.value = d.id; o.textContent = d.name + ' (' + d.type + ')';
+      if (d.id === saved || (!saved && d.type === 'Smartphone')) o.selected = true;
+      sel.appendChild(o);
+    });
+    store.set('dev', sel.value);
+  } catch (e) { handleErr(e); }
+}
+
+// ===== Scanner =====
+let stream = null, scanning = false, detector = null;
+function parseTrack(text) {
+  const m = String(text).match(/(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/|spotify:track:)([A-Za-z0-9]{22})/);
+  return m ? m[1] : null;
+}
+async function startScan() {
+  msg('');
+  show('v-scan');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+  } catch (e) { msg('Kein Kamerazugriff. Bitte in den Browser-Einstellungen erlauben.', true); show('v-ready'); return; }
+  const v = $('video'); v.srcObject = stream; await v.play().catch(() => {});
+  if ('BarcodeDetector' in window) { try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; } }
+  scanning = true; requestAnimationFrame(tick);
+}
+function stopScan() {
+  scanning = false;
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+}
+let busy = false;
+async function tick() {
+  if (!scanning) return;
+  const v = $('video');
+  if (v.readyState >= 2 && !busy) {
+    busy = true;
+    let text = null;
+    try {
+      if (detector) {
+        const codes = await detector.detect(v);
+        if (codes.length) text = codes[0].rawValue;
+      } else if (window.jsQR) {
+        const c = $('cv'), s = 480;
+        const w = v.videoWidth, h = v.videoHeight, k = Math.min(1, s / Math.max(w, h));
+        c.width = Math.round(w * k); c.height = Math.round(h * k);
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(v, 0, 0, c.width, c.height);
+        const img = ctx.getImageData(0, 0, c.width, c.height);
+        const r = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+        if (r) text = r.data;
+      }
+    } catch (e) { /* weiter versuchen */ }
+    busy = false;
+    if (text) {
+      const id = parseTrack(text);
+      if (id) { stopScan(); if (navigator.vibrate) navigator.vibrate(60); play(id); return; }
+      msg('Das ist kein Spotify-Song.', true);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+// ===== Abspielen (ohne Titel oder Cover abzufragen) =====
+let current = null, paused = false;
+async function play(id) {
+  current = id; paused = false;
+  const dev = $('dev').value || store.get('dev') || '';
+  const q = dev ? '?device_id=' + encodeURIComponent(dev) : '';
+  try {
+    await api('PUT', '/me/player/play' + q, { uris: ['spotify:track:' + id], position_ms: 0 });
+    api('PUT', '/me/player/repeat?state=track' + (dev ? '&device_id=' + encodeURIComponent(dev) : '')).catch(() => {});
+    $('b-toggle').textContent = 'Pause'; $('v-play').classList.remove('paused');
+    show('v-play'); msg('');
+  } catch (e) { handleErr(e); show('v-ready'); }
+}
+async function toggle() {
+  try {
+    if (paused) { await api('PUT', '/me/player/play'); paused = false; }
+    else { await api('PUT', '/me/player/pause'); paused = true; }
+    $('b-toggle').textContent = paused ? 'Weiter' : 'Pause';
+    $('v-play').classList.toggle('paused', paused);
+  } catch (e) { handleErr(e); }
+}
+async function next() {
+  try { if (!paused) await api('PUT', '/me/player/pause'); } catch (e) {}
+  startScan();
+}
+
+function handleErr(e) {
+  if (e.message === 'login' || e.status === 401) { show('v-login'); msg('Bitte neu anmelden.', true); return; }
+  if (e.reason === 'NO_ACTIVE_DEVICE' || e.status === 404) {
+    msg('Spotify ist gerade nicht erreichbar. Öffne kurz die Spotify-App, spiel etwas an, pausiere und tippe auf ↻.', true); return; }
+  if (e.reason === 'PREMIUM_REQUIRED') { deny('Für die App braucht das Spotify-Konto Premium.'); return; }
+  if (e.status === 403) { deny('Dieses Spotify-Konto ist für die App nicht freigeschaltet.'); return; }
+  msg(e.message || 'Unbekannter Fehler', true);
+}
+
+// ===== Start =====
+$('b-savecid').onclick = () => { const v = $('cid').value.trim(); if (v) { store.set('cid', v); boot(); } };
+$('b-login').onclick = login;
+$('b-refresh').onclick = loadDevices;
+$('dev').onchange = () => store.set('dev', $('dev').value);
+$('b-scan').onclick = startScan;
+$('b-cancel').onclick = () => { stopScan(); show('v-ready'); };
+$('b-toggle').onclick = toggle;
+$('b-restart').onclick = () => current && play(current);
+$('b-next').onclick = next;
+$('b-logout').onclick = () => { clearLogin(); show('v-login'); };
+$('b-other').onclick = login;
+
+async function boot() {
+  if (!clientId()) { show('v-setup'); return; }
+  try { await handleRedirect(); } catch (e) { msg(e.message, true); }
+  if (!store.get('rt') && !store.get('at')) { show('v-login'); return; }
+  if (!(await checkAccess())) return;
+  show('v-ready'); loadDevices();
+}
+boot();
+</script>
+</body>
+</html>
